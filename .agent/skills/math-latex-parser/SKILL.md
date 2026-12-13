@@ -1,3 +1,8 @@
+---
+name: math-latex-parser
+description: "Ranh giới bất biến cho bộ phân tích LaTeX Toán: tách câu bằng TypeScript thuần, cấm AI sửa tkz-tab/tikz/pgfplots, đóng băng question_assets và kiểm tra cân bằng ngoặc Guardrails."
+---
+
 # SKILL: math-latex-parser
 ## Ranh giới bất biến
 1. Tách câu `\begin{ex}...\end{ex}`, `\choice`, `\choiceTF`, `\shortans`, `\loigiai` PHẢI làm bằng TypeScript thuần (0đ).

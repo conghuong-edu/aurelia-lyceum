@@ -1,3 +1,8 @@
+---
+name: mythos-3d-ui-standards
+description: "Tiêu chuẩn bản sắc giao diện và ngân sách 3D (Three.js/R3F) Aurelia Lyceum: bảng màu Đêm Địa Trung Hải, thang chữ, tiểu tiết UI bắt buộc và bản đồ SVG 2D đồng bộ."
+---
+
 # SKILL: mythos-3d-ui-standards
 ## Bản sắc Aurelia Lyceum
 - Bảng màu cứng: Nền Đêm Địa Trung Hải `#0B1320`, Bề mặt Đá cẩm thạch tối `#131D2E`, Viền đá `#24324A`, Vàng cổ đại `#D4AF37`, Xanh Aegean `#1E6F8C`, Chữ Ngà cổ `#F1ECE1`.

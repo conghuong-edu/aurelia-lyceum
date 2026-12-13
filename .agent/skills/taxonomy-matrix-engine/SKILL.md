@@ -1,3 +1,8 @@
+---
+name: taxonomy-matrix-engine
+description: "Quy chuẩn khảo thí và ma trận đề Cây kép: gắn curriculum_node_id & topic_node_id, hoán đổi câu tương đương, trộn mã đề theo shuffle_seed và tính chỉ số p, d, độ nhiễu."
+---
+
 # SKILL: taxonomy-matrix-engine
 ## Quy chuẩn Khảo thí
 1. Mỗi câu hỏi trong `question_bank` bắt buộc gắn đồng thời 2 khóa ngoại: `curriculum_node_id` (Lớp->Chương->Bài) và `topic_node_id` (Chủ đề->Dạng toán), kèm `cognitive_level` (`NB|TH|VD|VDC`) và `format` (`mcq_4|true_false|short_answer`).
