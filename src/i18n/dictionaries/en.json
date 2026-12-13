@@ -445,6 +445,11 @@
     "trialPassed": "Brilliant! You passed the trial and unlocked this Badge.",
     "badgesProgress": "Badges Collected",
     "resetCameraBtn": "3-Sanctuary Overview",
-    "closeStoryBtn": "Close Story"
+    "closeStoryBtn": "Close Story",
+    "dropdownLabel": "Legends & Agents",
+    "agentStatusLegend": "Standing: Active · Seated: Idle",
+    "statusWorking": "Active",
+    "statusResting": "Resting",
+    "simHint": "Open Chapters II & III on the right to explore the core theorem and unlock this Badge."
   }
 }

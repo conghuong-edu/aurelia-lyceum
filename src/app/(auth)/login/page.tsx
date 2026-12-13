@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
 import { getServerSession } from '@/lib/auth/session';
-import { getDefaultHomeForRole, sanitizeNextPath } from '@/lib/auth/rbac';
+import { resolvePostLoginRedirect, sanitizeNextPath } from '@/lib/auth/rbac';
 import { AuthForm } from '@/components/auth/AuthForm';
 
 async function LoginContent({
@@ -13,13 +13,13 @@ async function LoginContent({
   const session = await getServerSession();
 
   if (!session.isGuest) {
-    redirect(sanitizeNextPath(params.next, getDefaultHomeForRole(session.role)));
+    redirect(resolvePostLoginRedirect(session.role, params.next));
   }
 
-  const nextPath = sanitizeNextPath(params.next, '/realm');
+  const explicitNext = params.next ? sanitizeNextPath(params.next, '') : '';
   return (
     <div className="py-6">
-      <AuthForm nextPath={nextPath} initialError={params.error} />
+      <AuthForm nextPath={explicitNext} initialError={params.error} />
     </div>
   );
 }

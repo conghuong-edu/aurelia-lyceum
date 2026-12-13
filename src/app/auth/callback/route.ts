@@ -1,11 +1,16 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-import { sanitizeNextPath } from '@/lib/auth/rbac';
+import { resolvePostLoginRedirect, type UserRole } from '@/lib/auth/rbac';
+
+function normalizeRole(raw: unknown): UserRole {
+  if (raw === 'admin' || raw === 'teacher' || raw === 'student') return raw;
+  return 'student';
+}
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get('code');
-  const nextPath = sanitizeNextPath(searchParams.get('next'), '/realm');
+  const rawNext = searchParams.get('next');
 
   if (code) {
     const supabase = await createClient();
@@ -15,6 +20,7 @@ export async function GET(request: Request) {
         data: { user },
       } = await supabase.auth.getUser();
 
+      let resolvedRole: UserRole = 'student';
       if (user) {
         await supabase.from('user_consents').upsert(
           [
@@ -23,8 +29,36 @@ export async function GET(request: Request) {
           ],
           { onConflict: 'user_id,consent_type,policy_version' }
         );
+
+        if (user.user_metadata?.requested_role === 'teacher') {
+          await supabase.from('teacher_verification_requests').upsert(
+            {
+              user_id: user.id,
+              full_name:
+                (typeof user.user_metadata?.full_name === 'string' &&
+                  user.user_metadata.full_name) ||
+                user.email ||
+                'Giáo viên mới',
+              school_or_note:
+                typeof user.user_metadata?.school_or_note === 'string'
+                  ? user.user_metadata.school_or_note
+                  : null,
+              status: 'pending',
+            },
+            { onConflict: 'user_id' }
+          );
+        }
+
+        const { data: prof } = await supabase
+          .from('profiles')
+          .select('role')
+          .eq('id', user.id)
+          .maybeSingle();
+        resolvedRole = normalizeRole(prof?.role);
       }
-      return NextResponse.redirect(new URL(nextPath, origin));
+
+      const target = resolvePostLoginRedirect(resolvedRole, rawNext);
+      return NextResponse.redirect(new URL(target, origin));
     }
   }
 

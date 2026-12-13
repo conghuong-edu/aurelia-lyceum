@@ -22,6 +22,12 @@ export function LyceumActionsBar() {
         <Shuffle className="h-4 w-4 text-[#E6C24A]" />
         {t('matrix.openMatrixBtn')}
       </Link>
+          <Link
+            href="/lyceum/knowledge-tree"
+            className="inline-flex items-center gap-2 rounded-xl border border-[#E6C24A]/65 bg-[#0B1320] px-4 py-2 text-xs font-bold text-[#E6C24A] transition hover:border-[#E6C24A] hover:bg-[#131D2E]"
+          >
+            <span>Cây Tri thức &amp; Lộ trình (Lớp 1 → ĐH)</span>
+          </Link>
     </div>
   );
 }

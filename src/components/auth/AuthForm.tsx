@@ -3,19 +3,27 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Lock, Mail, ShieldCheck, User, X } from 'lucide-react';
+import { GraduationCap, Lock, Mail, School, ShieldCheck, User, X } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { resolvePostLoginRedirect, type UserRole } from '@/lib/auth/rbac';
 import { useAppContext } from '@/i18n/AppProviders';
 
 interface Props {
-  nextPath: string;
+  nextPath?: string;
   initialError?: string;
 }
 
-export function AuthForm({ nextPath, initialError }: Props) {
+function normalizeRole(raw: unknown): UserRole {
+  if (raw === 'admin' || raw === 'teacher' || raw === 'student') return raw;
+  return 'student';
+}
+
+export function AuthForm({ nextPath = '', initialError }: Props) {
   const { t } = useAppContext();
   const router = useRouter();
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
+  const [signupRole, setSignupRole] = useState<'student' | 'teacher'>('student');
+  const [schoolOrNote, setSchoolOrNote] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
@@ -50,20 +58,42 @@ export function AuthForm({ nextPath, initialError }: Props) {
       const supabase = createClient();
 
       if (mode === 'signin') {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) {
           setErrorMsg(error.message || t('auth.errorGeneric'));
           return;
         }
-        router.push(nextPath);
+
+        let resolvedRole: UserRole = 'student';
+        if (data.user) {
+          const { data: prof } = await supabase
+            .from('profiles')
+            .select('role')
+            .eq('id', data.user.id)
+            .maybeSingle();
+          resolvedRole = normalizeRole(prof?.role);
+        }
+
+        const target = resolvePostLoginRedirect(resolvedRole, nextPath);
+        router.push(target);
         router.refresh();
       } else {
+        const callbackUrl = nextPath
+          ? window.location.origin + '/auth/callback?next=' + encodeURIComponent(nextPath)
+          : window.location.origin + '/auth/callback';
+
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
           options: {
-            emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`,
-            data: { full_name: fullName.trim() || undefined, is_under_16: under16 },
+            emailRedirectTo: callbackUrl,
+            data: {
+              full_name: fullName.trim() || undefined,
+              is_under_16: signupRole === 'student' ? under16 : false,
+              requested_role: signupRole,
+              school_or_note:
+                signupRole === 'teacher' ? schoolOrNote.trim() || undefined : undefined,
+            },
           },
         });
         if (error) {
@@ -80,15 +110,43 @@ export function AuthForm({ nextPath, initialError }: Props) {
             ],
             { onConflict: 'user_id,consent_type,policy_version' }
           );
-          if (under16) {
+
+          if (signupRole === 'student' && under16) {
             await supabase.from('profiles').update({ is_under_16: true }).eq('id', data.user.id);
           }
-          router.push(nextPath);
+
+          if (signupRole === 'teacher') {
+            await supabase
+              .from('teacher_verification_requests')
+              .upsert(
+                {
+                  user_id: data.user.id,
+                  full_name: fullName.trim() || email,
+                  school_or_note: schoolOrNote.trim() || null,
+                  status: 'pending',
+                },
+                { onConflict: 'user_id' }
+              );
+          }
+
+          const { data: prof } = await supabase
+            .from('profiles')
+            .select('role')
+            .eq('id', data.user.id)
+            .maybeSingle();
+          const resolvedRole = normalizeRole(prof?.role);
+          const target = resolvePostLoginRedirect(resolvedRole, nextPath);
+          router.push(target);
           router.refresh();
           return;
         }
 
-        setSuccessMsg(t('auth.signUpSuccess'));
+        setSuccessMsg(
+          signupRole === 'teacher'
+            ? t('auth.signUpSuccess') +
+                ' Yêu cầu xác minh tài khoản Giáo viên đã được ghi nhận để Admin phê duyệt.'
+            : t('auth.signUpSuccess')
+        );
       }
     } finally {
       setBusy(false);
@@ -100,10 +158,13 @@ export function AuthForm({ nextPath, initialError }: Props) {
     setBusy(true);
     try {
       const supabase = createClient();
+      const callbackUrl = nextPath
+        ? window.location.origin + '/auth/callback?next=' + encodeURIComponent(nextPath)
+        : window.location.origin + '/auth/callback';
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`,
+          redirectTo: callbackUrl,
         },
       });
       if (error) setErrorMsg(error.message || t('auth.errorGeneric'));
@@ -145,21 +206,80 @@ export function AuthForm({ nextPath, initialError }: Props) {
 
       <form onSubmit={handleSubmit} className="space-y-4">
         {mode === 'signup' && (
-          <div>
-            <label className="al-label mb-1 block font-medium text-[#E2E8F0]">
-              {t('auth.fullNameLabel')}
-            </label>
-            <div className="relative">
-              <User className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-[#E6C24A]" />
-              <input
-                type="text"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                required
-                className="al-body w-full rounded-lg border border-[#33486B] bg-[#0B1320] py-2 pr-3 pl-9 text-[#F8FAFC] outline-none focus:border-[#E6C24A]"
-              />
+          <>
+            <div className="space-y-1.5">
+              <label className="al-label block font-medium text-[#E2E8F0]">
+                Chọn vai trò đăng ký
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSignupRole('student')}
+                  className={
+                    'flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-xs font-bold transition ' +
+                    (signupRole === 'student'
+                      ? 'border-[#E6C24A] bg-[#E6C24A]/20 text-[#E6C24A]'
+                      : 'border-[#33486B] bg-[#0B1320] text-[#CBD5E1] hover:border-[#E6C24A]/50')
+                  }
+                >
+                  <GraduationCap className="h-4 w-4" />
+                  <span>Học sinh</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSignupRole('teacher')}
+                  className={
+                    'flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-xs font-bold transition ' +
+                    (signupRole === 'teacher'
+                      ? 'border-sky-400 bg-sky-500/20 text-sky-200'
+                      : 'border-[#33486B] bg-[#0B1320] text-[#CBD5E1] hover:border-sky-400/50')
+                  }
+                >
+                  <School className="h-4 w-4" />
+                  <span>Giáo viên</span>
+                </button>
+              </div>
+              <p className="text-[11px] text-[#94A3B8]">
+                {signupRole === 'student'
+                  ? 'Kích hoạt ngay lập tức — tặng +30 ★ khởi đầu khi vào Cây Tri thức.'
+                  : 'Hệ thống sẽ gửi yêu cầu xác minh tới Admin để cấp quyền Xưởng Khảo thí & xuất bản.'}
+              </p>
             </div>
-          </div>
+
+            <div>
+              <label className="al-label mb-1 block font-medium text-[#E2E8F0]">
+                {t('auth.fullNameLabel')}
+              </label>
+              <div className="relative">
+                <User className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-[#E6C24A]" />
+                <input
+                  type="text"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  required
+                  className="al-body w-full rounded-lg border border-[#33486B] bg-[#0B1320] py-2 pr-3 pl-9 text-[#F8FAFC] outline-none focus:border-[#E6C24A]"
+                />
+              </div>
+            </div>
+
+            {signupRole === 'teacher' && (
+              <div>
+                <label className="al-label mb-1 block font-medium text-[#E2E8F0]">
+                  Trường / Đơn vị công tác (để Admin xác minh)
+                </label>
+                <div className="relative">
+                  <School className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-sky-300" />
+                  <input
+                    type="text"
+                    value={schoolOrNote}
+                    onChange={(e) => setSchoolOrNote(e.target.value)}
+                    placeholder="VD: Tổ Toán — Trường THPT..."
+                    className="al-body w-full rounded-lg border border-[#33486B] bg-[#0B1320] py-2 pr-3 pl-9 text-[#F8FAFC] outline-none focus:border-sky-400"
+                  />
+                </div>
+              </div>
+            )}
+          </>
         )}
 
         <div>
@@ -208,15 +328,17 @@ export function AuthForm({ nextPath, initialError }: Props) {
               />
               <span className="al-label text-[#F1ECE1]">{t('auth.consentLabel')}</span>
             </label>
-            <label className="flex cursor-pointer items-start gap-2.5">
-              <input
-                type="checkbox"
-                checked={under16}
-                onChange={(e) => setUnder16(e.target.checked)}
-                className="mt-1 h-4 w-4 accent-[#2A8FB2]"
-              />
-              <span className="al-label text-[#C7D4E6]">{t('auth.under16Label')}</span>
-            </label>
+            {signupRole === 'student' && (
+              <label className="flex cursor-pointer items-start gap-2.5">
+                <input
+                  type="checkbox"
+                  checked={under16}
+                  onChange={(e) => setUnder16(e.target.checked)}
+                  className="mt-1 h-4 w-4 accent-[#2A8FB2]"
+                />
+                <span className="al-label text-[#C7D4E6]">{t('auth.under16Label')}</span>
+              </label>
+            )}
             <Link
               href="/legal"
               className="al-label inline-flex items-center gap-1.5 font-medium text-[#E6C24A] hover:underline"

@@ -173,3 +173,42 @@ export function exportTaxCsv(transactions: PaymentTransactionItem[]): string {
 
   return [header, ...rows].join('\n');
 }
+
+/**
+ * Prevents duplicate pending VietQR orders when a user clicks the same plan repeatedly
+ * within a short window (default 15 minutes).
+ */
+export function findReusablePendingOrder(
+  transactions: PaymentTransactionItem[],
+  planId: string,
+  planCode: string,
+  nowMs: number,
+  windowMinutes = 15
+): PaymentTransactionItem | null {
+  const maxAgeMs = Math.max(1, windowMinutes) * 60 * 1000;
+  for (const tx of transactions) {
+    if (tx.status !== 'pending') continue;
+    const samePlan = tx.plan_id === planId || tx.plan_code === planCode;
+    if (!samePlan) continue;
+    const createdMs = Date.parse(tx.created_at);
+    if (!Number.isFinite(createdMs)) return tx;
+    if (nowMs - createdMs <= maxAgeMs) {
+      return tx;
+    }
+  }
+  return null;
+}
+
+/**
+ * 2026 Vietnam tax regime label (Decree 68/2026 & Decree 141/2026: no hardcoded 7% lump-sum tax).
+ */
+export function getTaxComplianceDisplay(
+  tx: Pick<PaymentTransactionItem, 'status' | 'invoice_requested'>
+): string {
+  if (tx.status !== 'paid') return 'Chờ đối soát';
+  return tx.invoice_requested ? 'Xuất HĐĐT (2026)' : 'Kê khai theo pháp nhân 2026';
+}
+
+export function getCurrentTimestampMs(): number {
+  return Date.now();
+}

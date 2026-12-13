@@ -1,7 +1,6 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
-
-const PROTECTED_PREFIXES = ['/lyceum', '/olympus'];
+import { isRouteProtectedForGuest } from '@/modules/auth/public-demo-routes';
 
 export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
@@ -30,7 +29,7 @@ export async function middleware(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const pathname = request.nextUrl.pathname;
-  const requiresAuth = PROTECTED_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+  const requiresAuth = isRouteProtectedForGuest(pathname);
 
   if (requiresAuth && !user) {
     const loginUrl = request.nextUrl.clone();

@@ -445,6 +445,11 @@
     "trialPassed": "Xuất sắc! Bạn đã chinh phục thử thách và mở khóa Huy hiệu.",
     "badgesProgress": "Huy hiệu đã thu thập",
     "resetCameraBtn": "Toàn cảnh 3 Đền đài",
-    "closeStoryBtn": "Đóng truyện"
+    "closeStoryBtn": "Đóng truyện",
+    "dropdownLabel": "Huyền thoại & Agent",
+    "agentStatusLegend": "Đứng: Làm việc · Ngồi: Nghỉ",
+    "statusWorking": "Đang làm việc",
+    "statusResting": "Đang ngồi nghỉ",
+    "simHint": "Mở Chương II & III bên phải để khám phá công thức gốc và mở Huy hiệu."
   }
 }

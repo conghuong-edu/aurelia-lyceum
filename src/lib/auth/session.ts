@@ -1,3 +1,4 @@
+import { connection } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import type { UserRole } from './rbac';
 
@@ -18,6 +19,7 @@ export interface ServerSessionContext {
 }
 
 export async function getServerSession(): Promise<ServerSessionContext> {
+  if (!process.env.VITEST) { await connection(); }
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
     return { isGuest: true, role: 'guest', email: null, profile: null };
   }

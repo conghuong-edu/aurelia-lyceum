@@ -13,7 +13,9 @@ import {
   disposeHeroGroup,
   getHeroById,
   getWeatherPreset,
+  setHeroDestinationZone,
   stepCameraGlide,
+  type ArchitectureZone,
   type CameraGlideState,
   type ComputedRealmState,
   type HeroId,
@@ -29,6 +31,7 @@ interface Props {
   unlockedBadgeIds?: string[];
   onSelectHero?: (heroId: HeroId) => void;
   cameraResetSeq?: number;
+  heroZones?: Partial<Record<HeroId, ArchitectureZone>>;
 }
 
 interface SanctuaryNode3D {
@@ -162,6 +165,7 @@ export function AureliaWorld3D({
   unlockedBadgeIds = [],
   onSelectHero,
   cameraResetSeq = 0,
+  heroZones,
 }: Props) {
   const { t } = useAppContext();
   const mountRef = useRef<HTMLDivElement>(null);

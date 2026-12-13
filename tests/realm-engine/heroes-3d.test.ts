@@ -70,8 +70,15 @@ describe('Step 12 — Procedural 3D Heroes & Smooth Camera Glide', () => {
     expect(camPos.x).toBeCloseTo(hero.cameraFocusPos.x, 3);
     expect(camPos.y).toBeCloseTo(hero.cameraFocusPos.y, 3);
     expect(camPos.z).toBeCloseTo(hero.cameraFocusPos.z, 3);
-    expect(lookTarget.x).toBeCloseTo(hero.cameraLookAt.x, 3);
-    expect(lookTarget.z).toBeCloseTo(hero.cameraLookAt.z, 3);
+    const heroCenter = new THREE.Vector3(hero.worldPos.x, hero.worldPos.y + 1.5, hero.worldPos.z);
+    const focusPos = new THREE.Vector3(hero.cameraFocusPos.x, hero.cameraFocusPos.y, hero.cameraFocusPos.z);
+    const forward = new THREE.Vector3().subVectors(heroCenter, focusPos).normalize();
+    const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
+    const expectedLookAt = heroCenter.clone().addScaledVector(right, 1.35);
+
+    expect(lookTarget.x).toBeCloseTo(expectedLookAt.x, 3);
+    expect(lookTarget.y).toBeCloseTo(expectedLookAt.y, 3);
+    expect(lookTarget.z).toBeCloseTo(expectedLookAt.z, 3);
   });
 
   it('supports returning smoothly to the 3-sanctuary overview pose', () => {

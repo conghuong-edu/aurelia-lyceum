@@ -37,6 +37,14 @@ async function AgoraContent() {
   if (session.isGuest) {
     catQuery = catQuery.eq('is_demo_public', true);
     threadQuery = threadQuery.eq('moderation_status', 'approved').eq('is_demo_public', true);
+  } else if (session.role !== 'admin') {
+    if (session.profile?.id) {
+      threadQuery = threadQuery.or(
+        'moderation_status.eq.approved,' + 'author_id.eq.' + session.profile.id
+      );
+    } else {
+      threadQuery = threadQuery.eq('moderation_status', 'approved');
+    }
   }
 
   const [catRes, threadRes, replyRes] = await Promise.all([
