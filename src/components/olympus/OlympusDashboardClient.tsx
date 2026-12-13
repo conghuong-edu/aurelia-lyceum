@@ -1,7 +1,9 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import Link from 'next/link';
 import {
+  ArrowRight,
   CheckCircle2,
   Cpu,
   Download,
@@ -169,6 +171,17 @@ export function OlympusDashboardClient({
           <div className="mt-1 text-2xl font-bold text-[#38A3C7]">{counts.consents}</div>
         </div>
       </div>
+
+      <Link
+        href="/olympus/latex-studio"
+        className="flex items-center justify-between gap-3 rounded-xl border border-[#24324A] bg-[#131D2E] px-4 py-3 transition-colors hover:border-[#E6C24A]"
+      >
+        <div className="min-w-0 space-y-0.5">
+          <div className="al-body font-semibold text-[#E6C24A]">{t('latexStudio.title')}</div>
+          <div className="al-label text-[#C7D4E6]">{t('latexStudio.subtitle')}</div>
+        </div>
+        <ArrowRight className="h-4 w-4 shrink-0 text-[#E6C24A]" />
+      </Link>
 
       <div className="flex flex-wrap gap-2">
         {(

@@ -1,3 +1,8 @@
+---
+name: supabase-rbac-guard
+description: "Quy chuẩn bảo mật CSDL Supabase và pháp lý Việt Nam (NĐ 13/2023): bật RLS 100%, tách khách vãng lai/đăng nhập, bảo vệ đáp án Server Action, mã hóa BYOK AES-GCM và sổ cái Credits."
+---
+
 # SKILL: supabase-rbac-guard
 ## Bảo mật CSDL & Pháp lý Việt Nam
 1. 100% bảng mới tạo trong `supabase/migrations/` PHẢI bật `ALTER TABLE ... ENABLE ROW LEVEL SECURITY;` ngay lập tức.

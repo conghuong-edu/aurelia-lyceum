@@ -17,11 +17,17 @@ import {
 import { useAppContext } from '@/i18n/AppProviders';
 import {
   computeRealmUnlockChain,
+  getHeroById,
+  normalizeZone,
+  type HeroId,
   type RealmProgressRecord,
   type RealmRecord,
 } from '@/modules/realm-engine';
 import { AureliaMap2D } from '@/components/realm/AureliaMap2D';
 import { SanctuaryLoopPanel } from '@/components/realm/SanctuaryLoopPanel';
+import { HeroRosterBar } from '@/components/realm/HeroRosterBar';
+import { HeroStoryPanel } from '@/components/realm/HeroStoryPanel';
+import { useHeroBadges } from '@/hooks/useHeroBadges';
 
 const AureliaWorld3D = dynamic(
   () => import('@/components/realm/AureliaWorld3D').then((m) => m.AureliaWorld3D),
@@ -55,6 +61,29 @@ export function RealmShellClient({
   const [railOpen, setRailOpen] = useState(true);
   const [loopOpen, setLoopOpen] = useState(false);
   const [loopExpanded, setLoopExpanded] = useState(false);
+  const [selectedHeroId, setSelectedHeroId] = useState<HeroId | null>(null);
+  const [cameraResetSeq, setCameraResetSeq] = useState<number>(0);
+  const { unlockedBadgeIds, unlockBadge } = useHeroBadges();
+
+  const activeHero = useMemo(
+    () => (selectedHeroId ? getHeroById(selectedHeroId) : null),
+    [selectedHeroId]
+  );
+
+  const handleSelectHero = (heroId: HeroId) => {
+    setSelectedHeroId(heroId);
+    setLoopOpen(false);
+    const hero = getHeroById(heroId);
+    const matchRealm = realms.find((r) => normalizeZone(r.architecture_zone) === hero.zone);
+    if (matchRealm) {
+      setSelectedSlug(matchRealm.slug);
+    }
+  };
+
+  const handleResetHeroCamera = () => {
+    setSelectedHeroId(null);
+    setCameraResetSeq((n) => n + 1);
+  };
 
   const computedRealms = useMemo(
     () => computeRealmUnlockChain(realms, progressMap),
@@ -239,6 +268,10 @@ export function RealmShellClient({
               selectedSlug={activeRealmState?.realm.slug ?? ''}
               weather={weather}
               onSelectRealm={handleSelectRealm}
+              selectedHeroId={selectedHeroId}
+              unlockedBadgeIds={unlockedBadgeIds}
+              onSelectHero={handleSelectHero}
+              cameraResetSeq={cameraResetSeq}
             />
           ) : (
             <AureliaMap2D
@@ -247,6 +280,28 @@ export function RealmShellClient({
               weather={weather}
               onSelectRealm={handleSelectRealm}
             />
+          )}
+
+          {/* Phase 2: 6 Mythos Heroes Roster & 3-Chapter Story Panel */}
+          <div className="pointer-events-auto absolute right-3 bottom-12 left-3 z-20 max-w-2xl">
+            <HeroRosterBar
+              selectedHeroId={selectedHeroId}
+              unlockedBadgeIds={unlockedBadgeIds}
+              onSelectHero={handleSelectHero}
+              onResetCamera={handleResetHeroCamera}
+            />
+          </div>
+          {activeHero && (
+            <div className="pointer-events-auto absolute top-16 right-3 z-30 w-[calc(100%-1.5rem)] max-w-xl">
+              <HeroStoryPanel
+                hero={activeHero}
+                unlockedBadgeIds={unlockedBadgeIds}
+                onUnlockBadge={unlockBadge}
+                onSelectHero={handleSelectHero}
+                onResetCamera={handleResetHeroCamera}
+                onClose={() => setSelectedHeroId(null)}
+              />
+            </div>
           )}
 
           {/* Minimal Floating Top HUD inside Stage (Zero clutter) */}

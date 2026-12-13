@@ -5,13 +5,30 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { WeatherMode } from '@/i18n/AppProviders';
 import { useAppContext } from '@/i18n/AppProviders';
-import { getWeatherPreset, type ComputedRealmState } from '@/modules/realm-engine';
+import {
+  animateMythosHeroNode,
+  buildAllMythosHeroesGroup,
+  createHeroCameraGlide,
+  createOverviewCameraGlide,
+  disposeHeroGroup,
+  getHeroById,
+  getWeatherPreset,
+  stepCameraGlide,
+  type CameraGlideState,
+  type ComputedRealmState,
+  type HeroId,
+  type HeroNode3D,
+} from '@/modules/realm-engine';
 
 interface Props {
   realms: ComputedRealmState[];
   selectedSlug: string;
   weather: WeatherMode;
   onSelectRealm: (slug: string) => void;
+  selectedHeroId?: HeroId | null;
+  unlockedBadgeIds?: string[];
+  onSelectHero?: (heroId: HeroId) => void;
+  cameraResetSeq?: number;
 }
 
 interface SanctuaryNode3D {
@@ -136,7 +153,16 @@ function buildAtlantisSanctuary(goldMat: THREE.Material, marbleMat: THREE.Materi
   return { group, rotator };
 }
 
-export function AureliaWorld3D({ realms, selectedSlug, weather, onSelectRealm }: Props) {
+export function AureliaWorld3D({
+  realms,
+  selectedSlug,
+  weather,
+  onSelectRealm,
+  selectedHeroId = null,
+  unlockedBadgeIds = [],
+  onSelectHero,
+  cameraResetSeq = 0,
+}: Props) {
   const { t } = useAppContext();
   const mountRef = useRef<HTMLDivElement>(null);
   const [webglError, setWebglError] = useState(false);
@@ -145,6 +171,14 @@ export function AureliaWorld3D({ realms, selectedSlug, weather, onSelectRealm }:
   useEffect(() => {
     onSelectRef.current = onSelectRealm;
   }, [onSelectRealm]);
+
+  const onSelectHeroRef = useRef(onSelectHero);
+  useEffect(() => {
+    onSelectHeroRef.current = onSelectHero;
+  }, [onSelectHero]);
+
+  const selectedHeroRef = useRef<HeroId | null>(selectedHeroId);
+  const unlockedBadgeSetRef = useRef<Set<string>>(new Set(unlockedBadgeIds));
 
   const sceneRefs = useRef<{
     scene: THREE.Scene;
@@ -156,6 +190,10 @@ export function AureliaWorld3D({ realms, selectedSlug, weather, onSelectRealm }:
     controls: OrbitControls;
     nodes: Map<string, SanctuaryNode3D>;
     desiredTarget: THREE.Vector3;
+    camera: THREE.PerspectiveCamera;
+    heroRoot: THREE.Group;
+    heroNodes: HeroNode3D[];
+    cameraGlide: CameraGlideState | null;
   } | null>(null);
 
   useEffect(() => {
@@ -304,6 +342,12 @@ export function AureliaWorld3D({ realms, selectedSlug, weather, onSelectRealm }:
       scene.add(new THREE.Line(lineGeo, lineMat));
     }
 
+    const { root: heroRoot, nodes: heroNodes } = buildAllMythosHeroesGroup(
+      Array.from(unlockedBadgeSetRef.current)
+    );
+    scene.add(heroRoot);
+    clickableRoots.push(heroRoot);
+
     const desiredTarget = new THREE.Vector3(0, 1.5, 0);
     const activeNode = nodes.get(selectedSlug);
     if (activeNode) {
@@ -321,7 +365,18 @@ export function AureliaWorld3D({ realms, selectedSlug, weather, onSelectRealm }:
       controls,
       nodes,
       desiredTarget,
+      camera,
+      heroRoot,
+      heroNodes,
+      cameraGlide: null,
     };
+
+    const handleControlsStart = () => {
+      if (sceneRefs.current) {
+        sceneRefs.current.cameraGlide = null;
+      }
+    };
+    controls.addEventListener('start', handleControlsStart);
 
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
@@ -332,6 +387,11 @@ export function AureliaWorld3D({ realms, selectedSlug, weather, onSelectRealm }:
       pointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
       const hits = raycaster.intersectObjects(clickableRoots, true);
+      const heroHit = hits.find((h) => typeof h.object?.userData?.heroId === 'string');
+      if (heroHit) {
+        onSelectHeroRef.current?.(heroHit.object.userData.heroId as HeroId);
+        return;
+      }
       if (hits.length > 0) {
         const slug = hits[0].object.userData.realmSlug as string | undefined;
         if (slug) onSelectRef.current(slug);
@@ -374,7 +434,22 @@ export function AureliaWorld3D({ realms, selectedSlug, weather, onSelectRealm }:
         }
         posAttr.needsUpdate = true;
 
-        refs.controls.target.lerp(refs.desiredTarget, 0.05);
+        const activeHero = selectedHeroRef.current;
+        const badgeSet = unlockedBadgeSetRef.current;
+        for (const hNode of refs.heroNodes) {
+          animateMythosHeroNode(
+            hNode,
+            tick * 4,
+            hNode.heroId === activeHero,
+            badgeSet.has(hNode.profile.badgeId)
+          );
+        }
+        if (refs.cameraGlide && refs.cameraGlide.active) {
+          stepCameraGlide(refs.cameraGlide, refs.camera.position, refs.controls.target, 0.016);
+          refs.desiredTarget.copy(refs.controls.target);
+        } else {
+          refs.controls.target.lerp(refs.desiredTarget, 0.05);
+        }
         refs.controls.update();
       }
 
@@ -387,6 +462,8 @@ export function AureliaWorld3D({ realms, selectedSlug, weather, onSelectRealm }:
       ro.disconnect();
       window.removeEventListener('resize', handleResize);
       renderer.domElement.removeEventListener('click', handleClick);
+      controls.removeEventListener('start', handleControlsStart);
+      disposeHeroGroup(heroRoot);
       controls.dispose();
       renderer.dispose();
       sceneRefs.current = null;
@@ -430,6 +507,24 @@ export function AureliaWorld3D({ realms, selectedSlug, weather, onSelectRealm }:
       refs.desiredTarget.set(activeNode.targetPos.x, 2, activeNode.targetPos.z);
     }
   }, [weather, selectedSlug, realms]);
+
+  useEffect(() => {
+    selectedHeroRef.current = selectedHeroId;
+    unlockedBadgeSetRef.current = new Set(unlockedBadgeIds);
+    const refs = sceneRefs.current;
+    if (!refs) return;
+    if (selectedHeroId) {
+      const hero = getHeroById(selectedHeroId);
+      refs.cameraGlide = createHeroCameraGlide(hero);
+    }
+  }, [selectedHeroId, unlockedBadgeIds]);
+
+  useEffect(() => {
+    if (!cameraResetSeq) return;
+    const refs = sceneRefs.current;
+    if (!refs) return;
+    refs.cameraGlide = createOverviewCameraGlide();
+  }, [cameraResetSeq]);
 
   if (webglError) {
     return (

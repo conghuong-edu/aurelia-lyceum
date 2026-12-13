@@ -57,3 +57,33 @@
 .al-scrollbar::-webkit-scrollbar-thumb:hover {
   background: #E6C24A;
 }
+
+/* === AURELIA LATEX ENGINE STEP 10.5 === */
+.al-casio-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.75rem;
+  padding: 0.1rem 0.42rem;
+  margin: 0 0.12rem;
+  border-radius: 0.35rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.25;
+  vertical-align: middle;
+  border: 1px solid #334766;
+  box-shadow: 0 2px 0 #070c14;
+}
+.al-casio-dark { background: #1e293b; color: #f1ece1; }
+.al-casio-num { background: #f1ece1; color: #0b1320; border-color: #cbd5e1; }
+.al-casio-shift { background: #e6c24a; color: #0b1320; border-color: #ca8a04; }
+.al-casio-alpha { background: #be123c; color: #ffffff; border-color: #9f1239; }
+.al-casio-accent { background: #c2410c; color: #ffffff; border-color: #9a3412; }
+.al-casio-nav { background: #0f172a; color: #38bdf8; border-color: #1e6f8c; }
+.al-fbox {
+  display: inline-block;
+  padding: 0.05rem 0.4rem;
+  border: 1px solid #e6c24a;
+  border-radius: 0.25rem;
+}

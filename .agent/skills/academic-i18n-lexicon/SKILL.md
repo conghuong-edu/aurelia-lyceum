@@ -1,3 +1,8 @@
+---
+name: academic-i18n-lexicon
+description: "Quy tắc song ngữ chuyên nghiệp VN/EN cho Aurelia Lyceum: cấm hardcoded text, quản lý 4 miền từ điển math.*, stem.*, mythos.*, ui.* và đồng bộ 1:1 vi.json/en.json."
+---
+
 # SKILL: academic-i18n-lexicon
 ## Quy tắc Song ngữ Chuyên nghiệp VN/EN
 1. CẤM viết chuỗi hiển thị cứng (hardcoded text) trong component UI. Mọi chữ hiển thị phải gọi qua `t("domain.key")`.
