@@ -1,8 +1,11 @@
+import { connection } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 
 export async function createClient() {
+  if (!process.env.VITEST) { await connection(); }
   const cookieStore = await cookies();
+  cookieStore.getAll(); // opt-in dynamic before GoTrueClient Date.now()
 
   return createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

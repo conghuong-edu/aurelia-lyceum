@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { BarChart3, BookOpen, PenSquare, Search, X } from 'lucide-react';
 import { useAppContext } from '@/i18n/AppProviders';
 import { MathLatexView } from '@/components/math/MathLatexView';
@@ -44,6 +44,8 @@ const CATEGORY_LABELS: Record<string, { vi: string; en: string }> = {
   tech: { vi: 'Công nghệ', en: 'Technology' },
 };
 
+type TimeFilter = 'all' | 'week' | 'month' | 'year';
+
 const PAGE_SIZE = 5;
 
 export function JournalShellClient({
@@ -62,6 +64,13 @@ export function JournalShellClient({
   const [polls, setPolls] = useState<JournalPollItem[]>(initialPolls);
   const [search, setSearch] = useState('');
   const [selectedCat, setSelectedCat] = useState<string>('all');
+  const [timeFilter, setTimeFilter] = useState<TimeFilter>('all');
+  const [nowMs, setNowMs] = useState<number | null>(null);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setNowMs(Date.now()), 0);
+    return () => window.clearTimeout(timer);
+  }, []);
   const [page, setPage] = useState(1);
   const [activeId, setActiveId] = useState<string>(() => initialPosts[0]?.id ?? '');
 
@@ -82,8 +91,24 @@ export function JournalShellClient({
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
+    const maxDays =
+      timeFilter === 'week'
+        ? 7
+        : timeFilter === 'month'
+          ? 30
+          : timeFilter === 'year'
+            ? 365
+            : null;
+
     return posts.filter((p) => {
       if (selectedCat !== 'all' && p.category !== selectedCat) return false;
+      if (maxDays !== null && nowMs !== null) {
+        if (!p.published_at) return false;
+        const ts = Date.parse(p.published_at);
+        if (Number.isNaN(ts)) return false;
+        const diffMs = nowMs - ts;
+        if (diffMs < -86_400_000 || diffMs > maxDays * 86_400_000) return false;
+      }
       if (!q) return true;
       return (
         p.title_vi.toLowerCase().includes(q) ||
@@ -91,7 +116,7 @@ export function JournalShellClient({
         p.summary_vi.toLowerCase().includes(q)
       );
     });
-  }, [posts, search, selectedCat]);
+  }, [posts, search, selectedCat, timeFilter, nowMs]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -203,6 +228,20 @@ export function JournalShellClient({
               </option>
             ))}
           </select>
+          <select
+            aria-label={locale === 'vi' ? 'Lọc theo thời gian' : 'Filter by time'}
+            value={timeFilter}
+            onChange={(e) => {
+              setTimeFilter(e.target.value as TimeFilter);
+              setPage(1);
+            }}
+            className="rounded-lg border border-[#24324A] bg-[#0B1320] px-2.5 py-1.5 text-xs text-[#F1ECE1] focus:border-[#E6C24A] focus:outline-none"
+          >
+            <option value="all">{locale === 'vi' ? 'Mọi thời gian' : 'All time'}</option>
+            <option value="week">{locale === 'vi' ? 'Tuần này (7 ngày)' : 'This week (7d)'}</option>
+            <option value="month">{locale === 'vi' ? 'Tháng này (30 ngày)' : 'This month (30d)'}</option>
+            <option value="year">{locale === 'vi' ? 'Năm nay (12 tháng)' : 'This year (12m)'}</option>
+          </select>
 
           {canPublish && (
             <button
@@ -248,9 +287,7 @@ export function JournalShellClient({
                     <h2 className="mt-1 text-[14px] font-semibold leading-snug text-[#F1ECE1]">
                       {locale === 'vi' ? post.title_vi : post.title_en}
                     </h2>
-                    <p className="al-label mt-1 line-clamp-2 text-[#B8C7DC]">
-                      {locale === 'vi' ? post.summary_vi : post.summary_en}
-                    </p>
+                    <div className="al-label mt-1 line-clamp-2 text-[#B8C7DC]"><MathLatexView content={locale === 'vi' ? post.summary_vi : post.summary_en} compact richMode={false} /></div>
                   </button>
                 );
               })
@@ -279,9 +316,7 @@ export function JournalShellClient({
                 {locale === 'vi' ? activePost.title_vi : activePost.title_en}
               </h2>
 
-              <p className="al-body rounded-lg border-l-2 border-[#E6C24A] bg-[#0B1320]/70 px-4 py-3 text-[#C7D4E6]">
-                {locale === 'vi' ? activePost.summary_vi : activePost.summary_en}
-              </p>
+              <div className="al-body rounded-lg border-l-2 border-[#E6C24A] bg-[#0B1320]/70 px-4 py-3 text-[#C7D4E6]"><MathLatexView content={locale === 'vi' ? activePost.summary_vi : activePost.summary_en} compact richMode={false} /></div>
 
               <div className="rounded-xl border border-[#24324A] bg-[#0B1320] p-5">
                 <MathLatexView

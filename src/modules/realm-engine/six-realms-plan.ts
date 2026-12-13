@@ -88,9 +88,13 @@ export const SIX_REALM_ZONES: SixRealmZoneSpec[] = [
 
 export function isEveningGatheringMode(weatherMode: string): boolean {
   const normalized = weatherMode.toLowerCase();
-  if (normalized.includes('night') || normalized.includes('dusk') || normalized.includes('star') || normalized.includes('dem')) {
-    return true;
-  }
-  const hour = new Date().getHours();
-  return hour >= 18 || hour < 5;
+  return (
+    normalized.includes('night') ||
+    normalized.includes('dusk') ||
+    normalized.includes('sunset') ||
+    normalized.includes('twilight') ||
+    normalized.includes('star') ||
+    normalized.includes('evening') ||
+    normalized.includes('dem')
+  );
 }
