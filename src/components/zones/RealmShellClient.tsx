@@ -19,13 +19,16 @@ import {
   computeRealmUnlockChain,
   getHeroById,
   normalizeZone,
+  MYTHOS_HEROES,
+  type ArchitectureZone,
   type HeroId,
   type RealmProgressRecord,
   type RealmRecord,
 } from '@/modules/realm-engine';
 import { AureliaMap2D } from '@/components/realm/AureliaMap2D';
 import { SanctuaryLoopPanel } from '@/components/realm/SanctuaryLoopPanel';
-import { HeroRosterBar } from '@/components/realm/HeroRosterBar';
+import { HeroDropdownHud } from '@/components/realm/HeroDropdownHud';
+import { HeroSimulationCard } from '@/components/realm/HeroSimulationCard';
 import { HeroStoryPanel } from '@/components/realm/HeroStoryPanel';
 import { useHeroBadges } from '@/hooks/useHeroBadges';
 
@@ -63,6 +66,9 @@ export function RealmShellClient({
   const [loopExpanded, setLoopExpanded] = useState(false);
   const [selectedHeroId, setSelectedHeroId] = useState<HeroId | null>(null);
   const [cameraResetSeq, setCameraResetSeq] = useState<number>(0);
+  const [heroZones, setHeroZones] = useState<Record<HeroId, ArchitectureZone>>(() =>
+    Object.fromEntries(MYTHOS_HEROES.map((h) => [h.id, h.zone])) as Record<HeroId, ArchitectureZone>
+  );
   const { unlockedBadgeIds, unlockBadge } = useHeroBadges();
 
   const activeHero = useMemo(
@@ -73,8 +79,17 @@ export function RealmShellClient({
   const handleSelectHero = (heroId: HeroId) => {
     setSelectedHeroId(heroId);
     setLoopOpen(false);
-    const hero = getHeroById(heroId);
-    const matchRealm = realms.find((r) => normalizeZone(r.architecture_zone) === hero.zone);
+    setRailOpen(false);
+    const zone = heroZones[heroId] ?? getHeroById(heroId).zone;
+    const matchRealm = realms.find((r) => normalizeZone(r.architecture_zone) === zone);
+    if (matchRealm) {
+      setSelectedSlug(matchRealm.slug);
+    }
+  };
+
+  const handleMoveHeroZone = (heroId: HeroId, zone: ArchitectureZone) => {
+    setHeroZones((prev) => ({ ...prev, [heroId]: zone }));
+    const matchRealm = realms.find((r) => normalizeZone(r.architecture_zone) === zone);
     if (matchRealm) {
       setSelectedSlug(matchRealm.slug);
     }
@@ -272,6 +287,7 @@ export function RealmShellClient({
               unlockedBadgeIds={unlockedBadgeIds}
               onSelectHero={handleSelectHero}
               cameraResetSeq={cameraResetSeq}
+              heroZones={heroZones}
             />
           ) : (
             <AureliaMap2D
@@ -282,23 +298,28 @@ export function RealmShellClient({
             />
           )}
 
-          {/* Phase 2: 6 Mythos Heroes Roster & 3-Chapter Story Panel */}
-          <div className="pointer-events-auto absolute right-3 bottom-12 left-3 z-20 max-w-2xl">
-            <HeroRosterBar
+          {/* Step 15: Clean Dropdown HUD (no duplicate bar) + Compact Mini-Sim + Slim Right Drawer */}
+          <div className="pointer-events-auto absolute top-14 left-3 z-30">
+            <HeroDropdownHud
               selectedHeroId={selectedHeroId}
               unlockedBadgeIds={unlockedBadgeIds}
+              heroZones={heroZones}
               onSelectHero={handleSelectHero}
+              onMoveHeroZone={handleMoveHeroZone}
               onResetCamera={handleResetHeroCamera}
             />
           </div>
           {activeHero && (
-            <div className="pointer-events-auto absolute top-16 right-3 z-30 w-[calc(100%-1.5rem)] max-w-xl">
+            <div className="pointer-events-auto absolute bottom-12 left-3 z-20">
+              <HeroSimulationCard key={activeHero.id} hero={activeHero} />
+            </div>
+          )}
+          {activeHero && (
+            <div className="pointer-events-auto absolute top-0 right-0 bottom-0 z-30 w-[370px] max-w-[92vw]">
               <HeroStoryPanel
                 hero={activeHero}
                 unlockedBadgeIds={unlockedBadgeIds}
                 onUnlockBadge={unlockBadge}
-                onSelectHero={handleSelectHero}
-                onResetCamera={handleResetHeroCamera}
                 onClose={() => setSelectedHeroId(null)}
               />
             </div>

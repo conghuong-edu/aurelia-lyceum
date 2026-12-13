@@ -1,5 +1,23 @@
 import * as THREE from 'three';
 import { MYTHOS_HEROES, type HeroId, type MythosHeroProfile } from './heroes-lore';
+import type { ArchitectureZone, WorldCoords3D } from './types';
+
+export type HeroPosture = 'working' | 'resting' | 'moving';
+
+export const SANCTUARY_STATION_ANCHORS: Record<ArchitectureZone, [WorldCoords3D, WorldCoords3D]> = {
+  lyceum: [
+    { x: -3.2, y: 0, z: 6.4 },
+    { x: 3.2, y: 0, z: 6.4 },
+  ],
+  alexandria: [
+    { x: 12.8, y: 1, z: -7.4 },
+    { x: 19.2, y: 1, z: -7.4 },
+  ],
+  atlantis: [
+    { x: -19.2, y: 0.5, z: -8.2 },
+    { x: -12.8, y: 0.5, z: -8.2 },
+  ],
+};
 
 export interface HeroNode3D {
   heroId: HeroId;
@@ -7,11 +25,26 @@ export interface HeroNode3D {
   group: THREE.Group;
   bodyGroup: THREE.Group;
   propGroup: THREE.Group;
+  benchMesh: THREE.Mesh;
   haloMesh: THREE.Mesh;
   haloMat: THREE.MeshStandardMaterial;
   badgeBeacon: THREE.Mesh;
   baseY: number;
   phaseOffset: number;
+  targetWorldPos: THREE.Vector3;
+  posture: HeroPosture;
+}
+
+export function getHeroStationPosition(zone: ArchitectureZone, order: number): WorldCoords3D {
+  const slots = SANCTUARY_STATION_ANCHORS[zone];
+  const slot = slots[order % 2];
+  // Slight deterministic offset if multiple heroes relocate to the same sanctuary
+  const ringOffset = Math.floor((order - 1) / 2) * 0.55;
+  return {
+    x: slot.x + (order % 2 === 0 ? ringOffset : -ringOffset),
+    y: slot.y,
+    z: slot.z + (ringOffset > 0 ? 0.65 : 0),
+  };
 }
 
 function tagHeroIdRecursive(obj: THREE.Object3D, heroId: HeroId): void {
@@ -31,20 +64,17 @@ function buildHeroProp(
 
   switch (profile.propType) {
     case 'aegis_spear': {
-      // Spear in right hand
       const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.35, 8), goldMat);
       shaft.position.set(0.55, 1.35, 0.12);
       const tip = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.34, 6), accentMat);
       tip.position.set(0.55, 2.65, 0.12);
 
-      // Aegis shield on left side
       const shield = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.08, 18), goldMat);
       shield.rotation.x = Math.PI / 2;
       shield.position.set(-0.52, 1.32, 0.25);
       const boss = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), accentMat);
       boss.position.set(-0.52, 1.32, 0.33);
 
-      // Corinthian crest above head
       const crest = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.055, 8, 18, Math.PI), goldMat);
       crest.position.set(0, 2.24, 0);
       crest.rotation.y = Math.PI / 2;
@@ -54,7 +84,6 @@ function buildHeroProp(
     }
 
     case 'lyre_triangle': {
-      // Golden lyre held on left
       const lyreFrame = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.035, 8, 20, Math.PI * 1.4), goldMat);
       lyreFrame.position.set(-0.5, 1.4, 0.22);
       lyreFrame.rotation.z = Math.PI * 0.8;
@@ -62,7 +91,6 @@ function buildHeroProp(
       bar.rotation.z = Math.PI / 2;
       bar.position.set(-0.5, 1.64, 0.22);
 
-      // Floating golden right-triangle emblem above right side
       const tri = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.45, 3), accentMat);
       tri.position.set(0.55, 1.75, 0.15);
 
@@ -71,7 +99,6 @@ function buildHeroProp(
     }
 
     case 'compass_scroll': {
-      // Scroll of Elements
       const scrollBody = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.56, 12), glassMat);
       scrollBody.rotation.z = Math.PI / 3;
       scrollBody.position.set(-0.48, 1.35, 0.24);
@@ -82,7 +109,6 @@ function buildHeroProp(
       capR.rotation.z = Math.PI / 3;
       capR.position.set(-0.24, 1.49, 0.24);
 
-      // Geometric dividers (compass A-frame)
       const leg1 = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.012, 0.72, 6), goldMat);
       leg1.position.set(0.46, 1.56, 0.16);
       leg1.rotation.z = 0.24;
@@ -97,7 +123,6 @@ function buildHeroProp(
     }
 
     case 'armillary_sun': {
-      // Armillary sphere hovering on right
       const orbGroup = new THREE.Group();
       orbGroup.position.set(0.58, 1.65, 0.18);
       const ringA = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.028, 8, 24), goldMat);
@@ -106,7 +131,6 @@ function buildHeroProp(
       const earthCore = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 12), accentMat);
       orbGroup.add(ringA, ringB, earthCore);
 
-      // Solstice sun disc on left
       const sun = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), goldMat);
       sun.position.set(-0.54, 1.78, 0.15);
 
@@ -115,7 +139,6 @@ function buildHeroProp(
     }
 
     case 'trident_wave': {
-      // Trident shaft + 3 prongs
       const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 2.3, 8), goldMat);
       shaft.position.set(0.56, 1.35, 0.12);
       const crossbar = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.06, 0.06), goldMat);
@@ -127,7 +150,6 @@ function buildHeroProp(
       const prongR = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.34, 6), accentMat);
       prongR.position.set(0.76, 2.66, 0.12);
 
-      // Concentric wave torus around feet
       const waveRing = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.04, 8, 28), accentMat);
       waveRing.rotation.x = Math.PI / 2;
       waveRing.position.y = 0.28;
@@ -137,13 +159,11 @@ function buildHeroProp(
     }
 
     case 'lever_sphere': {
-      // Sphere circumscribed in translucent cylinder (Archimedes tomb emblem)
       const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.56, 18), glassMat);
       cyl.position.set(0.58, 1.66, 0.18);
       const sph = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 14), goldMat);
       sph.position.set(0.58, 1.66, 0.18);
 
-      // Lever beam + fulcrum on left
       const fulcrum = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.24, 3), accentMat);
       fulcrum.position.set(-0.56, 1.24, 0.2);
       const beam = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.05, 0.06), goldMat);
@@ -208,6 +228,11 @@ export function buildMythosHeroNode(
   plinth.position.y = 0.12;
   group.add(plinth);
 
+  // Classical marble resting bench (visible behind hero when resting/idle)
+  const benchMesh = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.34, 0.42), marbleMat);
+  benchMesh.position.set(0, 0.4, -0.22);
+  group.add(benchMesh);
+
   // Interactive halo ring around pedestal
   const haloMat = new THREE.MeshStandardMaterial({
     color: profile.accentColor,
@@ -240,12 +265,10 @@ export function buildMythosHeroNode(
 
   bodyGroup.add(skirt, torso, sash, shoulders, head, laurel);
 
-  // Hero signature prop group
   const propGroup = buildHeroProp(profile, goldMat, accentMat, glassMat);
   bodyGroup.add(propGroup);
   group.add(bodyGroup);
 
-  // Overhead floating beacon diamond (turns bright gold when badge unlocked)
   const beaconMat = new THREE.MeshStandardMaterial({
     color: isBadgeUnlocked ? '#E6C24A' : profile.accentColor,
     emissive: isBadgeUnlocked ? '#E6C24A' : profile.accentColor,
@@ -265,11 +288,14 @@ export function buildMythosHeroNode(
     group,
     bodyGroup,
     propGroup,
+    benchMesh,
     haloMesh,
     haloMat,
     badgeBeacon,
     baseY: profile.worldPos.y,
     phaseOffset: profile.order * 1.05,
+    targetWorldPos: new THREE.Vector3(profile.worldPos.x, profile.worldPos.y, profile.worldPos.z),
+    posture: 'resting',
   };
 }
 
@@ -291,22 +317,58 @@ export function buildAllMythosHeroesGroup(unlockedBadgeIds: string[] = []): {
   return { root, nodes };
 }
 
+export function setHeroDestinationZone(node: HeroNode3D, zone: ArchitectureZone): WorldCoords3D {
+  const dest = getHeroStationPosition(zone, node.profile.order);
+  node.targetWorldPos.set(dest.x, dest.y, dest.z);
+  return dest;
+}
+
+/**
+ * Animates hero posture:
+ * - working (selected): stands tall, glowing halo, active prop motion
+ * - resting (idle): sits calmly on the marble bench (lowered center of mass)
+ * - moving (relocating between sanctuaries): glides smoothly along an arc
+ */
 export function animateMythosHeroNode(
   node: HeroNode3D,
   elapsedSec: number,
   isSelected: boolean,
   isBadgeUnlocked: boolean
 ): void {
-  const wave = Math.sin(elapsedSec * 1.9 + node.phaseOffset);
-  node.bodyGroup.position.y = wave * 0.06;
-  node.propGroup.rotation.y = Math.sin(elapsedSec * 0.9 + node.phaseOffset) * 0.14;
+  const distToTarget = node.group.position.distanceTo(node.targetWorldPos);
+  const isMoving = distToTarget > 0.08;
 
-  node.badgeBeacon.position.y = 2.95 + Math.cos(elapsedSec * 2.4 + node.phaseOffset) * 0.1;
-  node.badgeBeacon.rotation.y = elapsedSec * (isSelected ? 2.2 : 1.1);
+  if (isMoving) {
+    node.posture = 'moving';
+    node.group.position.lerp(node.targetWorldPos, 0.06);
+    node.bodyGroup.position.y = 0.14 + Math.abs(Math.sin(elapsedSec * 6)) * 0.12;
+    node.bodyGroup.scale.y = 1.0;
+    node.benchMesh.visible = false;
+  } else if (isSelected) {
+    node.posture = 'working';
+    const wave = Math.sin(elapsedSec * 2.2 + node.phaseOffset);
+    node.bodyGroup.position.y = 0.04 + wave * 0.05;
+    node.bodyGroup.scale.y = 1.0;
+    node.benchMesh.visible = false;
+  } else {
+    // Resting / seated on marble bench
+    node.posture = 'resting';
+    node.bodyGroup.position.y = -0.28 + Math.sin(elapsedSec * 1.1 + node.phaseOffset) * 0.015;
+    node.bodyGroup.scale.y = 0.86;
+    node.benchMesh.visible = true;
+  }
 
-  const haloScale = isSelected ? 1.16 + 0.06 * Math.sin(elapsedSec * 4) : 1.0;
+  node.propGroup.rotation.y = isSelected
+    ? Math.sin(elapsedSec * 1.6 + node.phaseOffset) * 0.24
+    : Math.sin(elapsedSec * 0.6 + node.phaseOffset) * 0.06;
+
+  node.badgeBeacon.position.y =
+    (node.posture === 'resting' ? 2.55 : 2.95) + Math.cos(elapsedSec * 2.4 + node.phaseOffset) * 0.08;
+  node.badgeBeacon.rotation.y = elapsedSec * (isSelected ? 2.4 : 0.9);
+
+  const haloScale = isSelected || isMoving ? 1.16 + 0.06 * Math.sin(elapsedSec * 4) : 1.0;
   node.haloMesh.scale.set(haloScale, haloScale, 1);
-  node.haloMat.emissiveIntensity = isSelected ? 1.35 : isBadgeUnlocked ? 0.85 : 0.32;
+  node.haloMat.emissiveIntensity = isSelected || isMoving ? 1.35 : isBadgeUnlocked ? 0.85 : 0.28;
 }
 
 export function disposeHeroGroup(root: THREE.Object3D): void {

@@ -29,8 +29,33 @@ export function createCameraGlide(
   };
 }
 
-export function createHeroCameraGlide(hero: MythosHeroProfile): CameraGlideState {
-  return createCameraGlide(hero.cameraFocusPos, hero.cameraLookAt, 4.5);
+/**
+ * Rule-of-Thirds offset: shifts camera lookAt slightly to the right of the hero
+ * so the 3D hero is framed cleanly on the left 55% while the right drawer is open.
+ */
+export function createHeroCameraGlide(
+  hero: MythosHeroProfile,
+  currentWorldPos?: WorldCoords3D
+): CameraGlideState {
+  const basePos = currentWorldPos ?? hero.worldPos;
+  const dx = hero.cameraFocusPos.x - hero.worldPos.x;
+  const dy = hero.cameraFocusPos.y - hero.worldPos.y;
+  const dz = hero.cameraFocusPos.z - hero.worldPos.z;
+
+  const camPos = new THREE.Vector3(basePos.x + dx, basePos.y + dy, basePos.z + dz);
+  const heroCenter = new THREE.Vector3(basePos.x, basePos.y + 1.5, basePos.z);
+
+  const forward = new THREE.Vector3().subVectors(heroCenter, camPos).normalize();
+  const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
+
+  // Shift lookAt to the right by 1.35 units -> hero appears cleanly on the left side
+  const shiftedLookAt = heroCenter.clone().addScaledVector(right, 1.35);
+
+  return createCameraGlide(
+    { x: camPos.x, y: camPos.y, z: camPos.z },
+    { x: shiftedLookAt.x, y: shiftedLookAt.y, z: shiftedLookAt.z },
+    4.6
+  );
 }
 
 export function createOverviewCameraGlide(): CameraGlideState {
