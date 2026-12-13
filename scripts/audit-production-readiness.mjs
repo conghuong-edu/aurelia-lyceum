@@ -95,7 +95,7 @@ for (const file of srcFiles) {
   if (/AIzaSy[0-9A-Za-z_-]{20,}/.test(txt) || /sk-proj-[0-9A-Za-z_-]{20,}/.test(txt)) {
     secretLeaks.push(rel);
   }
-  if (/bg-\[#E6C24A\][^"'\n]*text-(?:white|\[#F1ECE1\]|\[#F8FAFC\])/.test(txt)) {
+  if (/bg-\[#E6C24A\](?!\/)[^"'\n]*\s+text-(?:white|\[#F1ECE1\]|\[#F8FAFC\])/.test(txt)) {
     badContrast.push(rel);
   }
 }
