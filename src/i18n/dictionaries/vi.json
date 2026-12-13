@@ -404,5 +404,26 @@
     "notFoundTitle": "Không tìm thấy Đền đài hoặc Trang yêu cầu",
     "notFoundDesc": "Đường dẫn này không tồn tại hoặc đã được di chuyển trong Học viện Aurelia Lyceum.",
     "enterRealmBtn": "Vào Vương quốc 3D"
+  },
+  "latexStudio": {
+    "title": "Aurelia LaTeX Studio",
+    "subtitle": "Lõi biên dịch 0đ (ex_test v3.1, graphtabvar, tkz-tab, tabvar, pst-plot, casiovn, luadraw) & quản trị Macro động",
+    "tabSandbox": "Live Sandbox",
+    "tabMacros": "Bảng Macro",
+    "editorLabel": "Mã nguồn LaTeX (Hỗ trợ đủ gói Toán VN)",
+    "previewLabel": "Kết quả biên dịch tức thì",
+    "qrKeysTitle": "Chuỗi QR Đáp án tự động (DPS Macro)",
+    "addMacroTitle": "Thêm / Cập nhật Macro động",
+    "macroName": "Tên lệnh (VD: \\mp)",
+    "macroExpansion": "Định nghĩa KaTeX (VD: \\left(#1\\right))",
+    "macroCategory": "Nhóm gói",
+    "macroDesc": "Mô tả ngắn",
+    "saveMacroBtn": "Lưu Macro",
+    "savedSupabase": "Đã lưu Macro lên Supabase và kích hoạt ngay trên Sandbox.",
+    "savedLocalFallback": "Đã kích hoạt cục bộ trên Sandbox (chạy migration SQL để đồng bộ Supabase).",
+    "customMacrosTitle": "Macro động tùy biến",
+    "emptyCustomMacros": "Chưa có Macro tùy biến. Hãy thêm ở khung bên trái.",
+    "builtinMacrosTitle": "Macro tích hợp sẵn (Theme.tex / ex_test)",
+    "deleteBtn": "Xóa"
   }
 }

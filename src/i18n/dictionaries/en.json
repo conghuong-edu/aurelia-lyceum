@@ -404,5 +404,26 @@
     "notFoundTitle": "Sanctuary or Page Not Found",
     "notFoundDesc": "This route does not exist or has been relocated inside Aurelia Lyceum.",
     "enterRealmBtn": "Enter 3D Realm"
+  },
+  "latexStudio": {
+    "title": "Aurelia LaTeX Studio",
+    "subtitle": "Zero-cost browser engine (ex_test v3.1, graphtabvar, tkz-tab, tabvar, pst-plot, casiovn, luadraw) & dynamic Macros",
+    "tabSandbox": "Live Sandbox",
+    "tabMacros": "Macro Registry",
+    "editorLabel": "LaTeX Source (Vietnamese Math Packages)",
+    "previewLabel": "Instant Rendered Preview",
+    "qrKeysTitle": "Auto Answer QR Keys (DPS Macro)",
+    "addMacroTitle": "Add / Update Dynamic Macro",
+    "macroName": "Command name (e.g. \\mp)",
+    "macroExpansion": "KaTeX expansion (e.g. \\left(#1\\right))",
+    "macroCategory": "Package group",
+    "macroDesc": "Short description",
+    "saveMacroBtn": "Save Macro",
+    "savedSupabase": "Saved to Supabase and activated immediately in Sandbox.",
+    "savedLocalFallback": "Activated locally in Sandbox (run SQL migration to persist in Supabase).",
+    "customMacrosTitle": "Custom Dynamic Macros",
+    "emptyCustomMacros": "No custom macros yet. Add one on the left.",
+    "builtinMacrosTitle": "Built-in Macros (Theme.tex / ex_test)",
+    "deleteBtn": "Delete"
   }
 }
