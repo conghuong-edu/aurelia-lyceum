@@ -161,8 +161,14 @@ export function MythosTopBar({ role, displayName }: Props) {
             </Link>
           ) : (
             <form action="/auth/signout" method="post" className="flex items-center gap-1.5">
-              <span className="al-label hidden xl:inline text-[#F1ECE1]">
-                {displayName} · <span className="text-[#E6C24A]">{t('ui.role_' + role)}</span>
+              <Link
+                href="/olympus"
+                className="al-label hidden md:inline-flex items-center rounded-md border border-[#E6C24A]/45 bg-[#0B1320] px-2 py-1 text-[11px] font-semibold text-[#E6C24A] hover:border-[#E6C24A]"
+              >
+                Olympus
+              </Link>
+              <span className="al-label max-w-[140px] truncate text-xs text-[#F1ECE1]" title={displayName || ''}>
+                {displayName}
               </span>
               <button
                 type="submit"
